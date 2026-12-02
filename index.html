@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Hand Sign - Real-time Sign Language Recognition</title>
+  <!-- TensorFlow.js & Teachable Machine Image Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f8;
+      color: #1f2937;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+      margin: 0;
+    }
+    .container {
+      background: #ffffff;
+      padding: 2rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      max-width: 640px;
+      width: 100%;
+      text-align: center;
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    .controls {
+      margin: 1rem 0;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      padding: 0.6rem 1rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      width: 280px;
+      font-size: 0.95rem;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+      border: none;
+      border-radius: 6px;
+      background-color: #2563eb;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background-color: #1d4ed8; }
+    #webcam-container {
+      margin: 1.5rem auto;
+      border-radius: 8px;
+      overflow: hidden;
+      display: inline-block;
+      background: #111827;
+    }
+    #prediction-box {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #059669;
+      margin-top: 1rem;
+      min-height: 2rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smart Hand Sign Recognition</h1>
+    <p>Real-time gesture classification and Web Speech synthesis</p>
+
+    <div class="controls">
+      <input type="text" id="model-url" placeholder="Paste Teachable Machine Model URL..." />
+      <button onclick="init()">Start Camera</button>
+    </div>
+
+    <div id="webcam-container"></div>
+    <div id="prediction-box">Status: Waiting to start...</div>
+  </div>
+
+  <script>
+    let model, webcam, maxPredictions;
+    let lastSpokenLabel = "";
+    let lastSpeakTime = 0;
+
+    async function init() {
+      const baseUrl = document.getElementById("model-url").value.trim();
+      const statusEl = document.getElementById("prediction-box");
+
+      if (!baseUrl) {
+        statusEl.textContent = "Please enter a valid Teachable Machine model URL.";
+        return;
+      }
+
+      statusEl.textContent = "Loading model and initializing webcam...";
+      const modelURL = baseUrl.endsWith("/") ? baseUrl + "model.json" : baseUrl + "/model.json";
+      const metadataURL = baseUrl.endsWith("/") ? baseUrl + "metadata.json" : baseUrl + "/metadata.json";
+
+      model = await tmImage.load(modelURL, metadataURL);
+      maxPredictions = model.getTotalClasses();
+
+      webcam = new tmImage.Webcam(320, 320, true);
+      await webcam.setup();
+      await webcam.play();
+
+      const container = document.getElementById("webcam-container");
+      container.innerHTML = "";
+      container.appendChild(webcam.canvas);
+
+      window.requestAnimationFrame(loop);
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const predictions = await model.predict(webcam.canvas);
+      let topPrediction = predictions[0];
+
+      for (let i = 1; i < maxPredictions; i++) {
+        if (predictions[i].probability > topPrediction.probability) {
+          topPrediction = predictions[i];
+        }
+      }
+
+      const confidence = (topPrediction.probability * 100).toFixed(1);
+      const statusEl = document.getElementById("prediction-box");
+
+      if (topPrediction.probability >= 0.85) {
+        statusEl.textContent = `Detected: ${topPrediction.className} (${confidence}%)`;
+        triggerSpeech(topPrediction.className);
+      } else {
+        statusEl.textContent = `Scanning... (${topPrediction.className}: ${confidence}%)`;
+      }
+    }
+
+    function triggerSpeech(text) {
+      const now = Date.now();
+      if (text !== lastSpokenLabel || now - lastSpeakTime > 3000) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        window.speechSynthesis.speak(utterance);
+        lastSpokenLabel = text;
+        lastSpeakTime = now;
+      }
+    }
+  </script>
+</body>
+</html>
