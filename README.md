@@ -1,22 +1,23 @@
-# Smart Hand Sign (`smart-hand-sign`)
+# Smart Hand Sign (智手通)
 
-A lightweight, real-time web-based sign language recognition and speech synthesis application powered by **TensorFlow.js**, **Teachable Machine**, and the **Web Speech API**.
+Browser-based experimental hand gesture classification and speech synthesis. This is not a complete sign-language translator.
 
-## Features
+## Local startup
 
-- **Real-Time Webcam Inference**: Captures live video frames directly in the browser without requiring backend server processing.
-- **Custom Gesture Model Support**: Seamlessly loads custom-trained image classification models exported from Google Teachable Machine.
-- **Confidence Threshold Filtering**: Filters out low-confidence predictions (`< 85%`) to prevent false triggers during hand transitions.
-- **Automated Speech Synthesis**: Converts recognized sign language gestures into spoken audio using native browser `SpeechSynthesis` with debounce cooldown control.
+Requires Git, Python 3 and a modern browser with webcam permission. Internet access is needed for CDN libraries and remotely hosted models.
 
-## Tech Stack
+```sh
+git clone https://github.com/taylorwu0925/smart-hand-sign.git
+cd smart-hand-sign
+python -m http.server 8000 --bind 127.0.0.1
+```
 
-- **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+)
-- **Machine Learning**: TensorFlow.js (`@tensorflow/tfjs`), Teachable Machine Image (`@teachablemachine/image`)
-- **Audio Output**: Web Speech API (`window.speechSynthesis`)
+On Windows use `py -3` instead of `python` if needed; on macOS/Linux use `python3`. Open http://localhost:8000. Camera access requires localhost or HTTPS. For the existing custom mode, enter the base URL of an authorized Teachable Machine image model containing model.json, metadata.json and weight files. Allow camera access and try a gesture known to that model.
 
-## Getting Started
+## Checks
 
-1. Clone or download this repository:
-   ```bash
-   git clone [https://github.com/taylorwu0925/smart-hand-sign.git](https://github.com/taylorwu0925/smart-hand-sign.git)
+Verify the page loads, an empty model URL is handled, an authorized model loads, camera permission works, and a recognized class above the threshold is spoken. Browser and physical camera checks must be performed before claiming working recognition.
+
+## Limitations and licensing
+
+MIT covers this repository's original code, not third-party models or training data. No accuracy claim is made. Do not use for emergency or critical communication. See LICENSE.
