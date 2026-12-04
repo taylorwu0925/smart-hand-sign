@@ -73,8 +73,9 @@
     <h1>Smart Hand Sign Recognition</h1>
     <p>Real-time gesture classification and Web Speech synthesis</p>
 
+    <p>Experimental gesture demo; not sign-language translation. Leave blank to use an installed local model.</p>
     <div class="controls">
-      <input type="text" id="model-url" placeholder="Paste Teachable Machine Model URL..." />
+      <input type="text" id="model-url" placeholder="Custom model URL (optional)" />
       <button onclick="init()">Start Camera</button>
     </div>
 
@@ -88,19 +89,19 @@
     let lastSpeakTime = 0;
 
     async function init() {
-      const baseUrl = document.getElementById("model-url").value.trim();
+      const baseUrl = document.getElementById("model-url").value.trim() || "./models/default/";
       const statusEl = document.getElementById("prediction-box");
-
-      if (!baseUrl) {
-        statusEl.textContent = "Please enter a valid Teachable Machine model URL.";
-        return;
-      }
 
       statusEl.textContent = "Loading model and initializing webcam...";
       const modelURL = baseUrl.endsWith("/") ? baseUrl + "model.json" : baseUrl + "/model.json";
       const metadataURL = baseUrl.endsWith("/") ? baseUrl + "metadata.json" : baseUrl + "/metadata.json";
 
-      model = await tmImage.load(modelURL, metadataURL);
+      try {
+        model = await tmImage.load(modelURL, metadataURL);
+      } catch (error) {
+        statusEl.textContent = "Model unavailable. Install an authorized local model or enter a valid custom model URL.";
+        return;
+      }
       maxPredictions = model.getTotalClasses();
 
       webcam = new tmImage.Webcam(320, 320, true);
