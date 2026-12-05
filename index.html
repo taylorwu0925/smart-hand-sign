@@ -73,83 +73,148 @@
     <h1>Smart Hand Sign Recognition</h1>
     <p>Real-time gesture classification and Web Speech synthesis</p>
 
+    <p>Experimental gesture demo; not sign-language translation. Leave blank to use an installed local model.</p>
     <div class="controls">
-      <input type="text" id="model-url" placeholder="Paste Teachable Machine Model URL..." />
-      <button onclick="init()">Start Camera</button>
+      <input type="text" id="model-url" placeholder="Custom model URL (optional)" />
+      <button id="start-camera" type="button">Start Camera</button>
+      <button id="stop-camera" type="button" disabled>Stop Camera</button>
     </div>
 
     <div id="webcam-container"></div>
-    <div id="prediction-box">Status: Waiting to start...</div>
+    <div id="prediction-box" role="status" aria-live="polite">Status: Waiting to start...</div>
   </div>
 
   <script>
-    let model, webcam, maxPredictions;
-    let lastSpokenLabel = "";
-    let lastSpeakTime = 0;
-
+    let active = null, pending = false, generation = 0, frame = 0;
+    let lastSpokenLabel = "", lastSpeakTime = 0;
+    const statusEl = document.getElementById("prediction-box");
+    const startButton = document.getElementById("start-camera");
+    const stopButton = document.getElementById("stop-camera");
+    function controls() {
+      startButton.disabled = pending || !!active;
+      stopButton.disabled = !pending && !active;
+    }
+    function release(session) {
+      if (!session) return;
+      const video = session.video;
+      const stream = session.stream;
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      if (video) { video.pause(); video.srcObject = null; }
+      if (session.model && typeof session.model.dispose === "function") session.model.dispose();
+    }
+    function stopCamera(message = "Camera stopped.") {
+      generation++;
+      cancelAnimationFrame(frame);
+      const session = active;
+      active = null;
+      if (session) {
+        if (session.stream) session.stream.getTracks().forEach(track => track.stop());
+        if (!session.predicting) release(session);
+      }
+      document.getElementById("webcam-container").replaceChildren();
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      lastSpokenLabel = ""; lastSpeakTime = 0;
+      statusEl.textContent = message;
+      controls();
+    }
+    function cameraError(error) {
+      switch (error.name) {
+        case "NotAllowedError": return "Camera permission denied. Allow access in browser settings and retry.";
+        case "NotFoundError": return "No camera found. Connect a camera and retry.";
+        case "NotReadableError": return "Camera unavailable or in use by another application.";
+        case "OverconstrainedError": return "Camera does not support the requested settings.";
+        case "SecurityError": return "Camera access is blocked by browser security settings.";
+        default: return "Camera could not start. Check permissions and device settings.";
+      }
+    }
     async function init() {
-      const baseUrl = document.getElementById("model-url").value.trim();
-      const statusEl = document.getElementById("prediction-box");
-
-      if (!baseUrl) {
-        statusEl.textContent = "Please enter a valid Teachable Machine model URL.";
+      if (pending || active) return;
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        statusEl.textContent = "Camera requires HTTPS or localhost and a supported browser.";
         return;
       }
-
-      statusEl.textContent = "Loading model and initializing webcam...";
-      const modelURL = baseUrl.endsWith("/") ? baseUrl + "model.json" : baseUrl + "/model.json";
-      const metadataURL = baseUrl.endsWith("/") ? baseUrl + "metadata.json" : baseUrl + "/metadata.json";
-
-      model = await tmImage.load(modelURL, metadataURL);
-      maxPredictions = model.getTotalClasses();
-
-      webcam = new tmImage.Webcam(320, 320, true);
-      await webcam.setup();
-      await webcam.play();
-
-      const container = document.getElementById("webcam-container");
-      container.innerHTML = "";
-      container.appendChild(webcam.canvas);
-
-      window.requestAnimationFrame(loop);
+      pending = true; controls();
+      const id = ++generation;
+      const session = { model: null, stream: null, video: null, predicting: false };
+      let phase = "model";
+      try {
+        const base = document.getElementById("model-url").value.trim() || "./models/default/";
+        const url = base.endsWith("/") ? base : base + "/";
+        statusEl.textContent = "Loading model...";
+        session.model = await tmImage.load(url + "model.json", url + "metadata.json");
+        if (id !== generation) return;
+        phase = "camera";
+        statusEl.textContent = "Waiting for camera permission...";
+        session.stream = await navigator.mediaDevices.getUserMedia({video: {width: {ideal: 320}, height: {ideal: 320}}, audio: false});
+        if (id !== generation) return;
+        const video = document.createElement("video");
+        session.video = video;
+        video.muted = true; video.playsInline = true;
+        video.width = 320; video.height = 320;
+        video.srcObject = session.stream;
+        await video.play();
+        if (id !== generation) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = 320; canvas.height = 320;
+        session.canvas = canvas;
+        document.getElementById("webcam-container").replaceChildren(canvas);
+        active = session;
+        session.stream.getVideoTracks().forEach(track => track.addEventListener("ended", () => {
+          if (active === session) stopCamera("Camera disconnected. Restart to try again.");
+        }));
+        statusEl.textContent = "Camera running.";
+        frame = requestAnimationFrame(() => loop(session, id));
+      } catch (error) {
+        if (id === generation) statusEl.textContent = phase === "model"
+          ? "Model unavailable. Install an authorized local model or enter a valid custom model URL."
+          : cameraError(error);
+      } finally {
+        if (active !== session) release(session);
+        pending = false; controls();
+      }
     }
-
-    async function loop() {
-      webcam.update();
-      await predict();
-      window.requestAnimationFrame(loop);
-    }
-
-    async function predict() {
-      const predictions = await model.predict(webcam.canvas);
-      let topPrediction = predictions[0];
-
-      for (let i = 1; i < maxPredictions; i++) {
-        if (predictions[i].probability > topPrediction.probability) {
-          topPrediction = predictions[i];
+    async function loop(session, id) {
+      if (active !== session || generation !== id) return;
+      session.predicting = true;
+      try {
+        const ctx = session.canvas.getContext("2d");
+        const v = session.video;
+        if (v.videoWidth && v.videoHeight) {
+          const side = Math.min(v.videoWidth, v.videoHeight);
+          ctx.save(); ctx.translate(320, 0); ctx.scale(-1, 1);
+          ctx.drawImage(v, (v.videoWidth-side)/2, (v.videoHeight-side)/2, side, side, 0, 0, 320, 320);
+          ctx.restore();
+          const predictions = await session.model.predict(session.canvas);
+          if (active !== session || generation !== id) return;
+          if (predictions.length) {
+            const top = predictions.reduce((a,b) => a.probability >= b.probability ? a : b);
+            const confidence = (top.probability * 100).toFixed(1);
+            statusEl.textContent = top.probability >= 0.85
+              ? "Detected: " + top.className + " (" + confidence + "%)"
+              : "Scanning... (" + top.className + ": " + confidence + "%)";
+            if (top.probability >= 0.85) triggerSpeech(top.className);
+          }
         }
-      }
-
-      const confidence = (topPrediction.probability * 100).toFixed(1);
-      const statusEl = document.getElementById("prediction-box");
-
-      if (topPrediction.probability >= 0.85) {
-        statusEl.textContent = `Detected: ${topPrediction.className} (${confidence}%)`;
-        triggerSpeech(topPrediction.className);
-      } else {
-        statusEl.textContent = `Scanning... (${topPrediction.className}: ${confidence}%)`;
+      } catch (error) {
+        if (active === session) stopCamera("Recognition stopped after an error. Restart to retry.");
+      } finally {
+        session.predicting = false;
+        if (active !== session) release(session);
+        else if (generation === id) frame = requestAnimationFrame(() => loop(session, id));
       }
     }
-
     function triggerSpeech(text) {
+      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
       const now = Date.now();
       if (text !== lastSpokenLabel || now - lastSpeakTime > 3000) {
-        const utterance = new SpeechSynthesisUtterance(text);
-        window.speechSynthesis.speak(utterance);
-        lastSpokenLabel = text;
-        lastSpeakTime = now;
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+        lastSpokenLabel = text; lastSpeakTime = now;
       }
     }
+    startButton.addEventListener("click", init);
+    stopButton.addEventListener("click", () => stopCamera());
+    window.addEventListener("pagehide", () => stopCamera());
+    controls();
   </script>
 </body>
 </html>

@@ -1,0 +1,22 @@
+# Development progress
+
+## 2026-12-05 — Day 3
+
+- Day 1: source inventory and local startup instructions committed on Day 2 branch; runtime startup still unverified; CDN versions remain unpinned.
+- Day 2: optional local model path and missing-model error handling committed; no licensed trained weights or dataset verified or shipped.
+- Day 3: camera start/stop, duplicate-start guard, generation-based stale-result rejection, explicit permission/device errors, track shutdown, pagehide cleanup, and inference error recovery. Native video capture renders mirrored, square-cropped frames into the existing prediction canvas.
+- Validation: 12 static source presence checks passed after fetching the committed HTML. These are not runtime tests. Browser, camera, model compatibility, memory disposal, and speech tests remain pending.
+
+## Manual acceptance tests (not yet run)
+
+1. Serve via localhost or HTTPS; with an authorized model, allow permission and confirm preview and prediction.
+2. Deny permission; verify readable error and retry availability.
+3. Test missing/busy camera and insecure origin.
+4. Click Start repeatedly; confirm only one stream and prediction loop.
+5. Stop during model loading, camera permission prompt, active inference, and after camera disconnect; verify no stale speech/results and all acquired tracks stop. A pending native permission dialog may need dismissal before restart becomes available.
+6. Restart after stop and navigate away; verify camera indicator turns off.
+7. Test missing default model, authorized local model, and custom URL separately.
+
+## Next: Day 4
+
+Review pending changes and test with authorized model; prepare GitHub Pages deployment without enabling or claiming production availability until verified. Do not merge unreviewed changes.
