@@ -21,3 +21,9 @@ Verify the page loads, an empty model URL is handled, an authorized model loads,
 ## Limitations and licensing
 
 MIT covers this repository's original code, not third-party models or training data. No accuracy claim is made. Do not use for emergency or critical communication. See LICENSE.
+
+## GitHub Pages (deployment pending)
+
+After reviewing and merging the deployment PR, a repository administrator must open Settings → Pages and select GitHub Actions as the source. Run the Deploy static site to Pages workflow from main (or push an approved change to main). Check the deploy job and its environment URL before announcing availability. The expected project URL is https://taylorwu0925.github.io/smart-hand-sign/ (not verified live).
+
+The workflow stages only index.html, LICENSE and the models directory; it does not publish the entire repository. Model paths are relative to the project URL. Do not add unlicensed weights or private training data to models. No default trained weights are currently shipped: use an authorized custom model URL or install authorized weights before testing recognition. Verify HTTPS, model requests, camera permission, start/stop, and mobile behavior in a real browser. If deployment fails, inspect Actions logs and Pages settings; do not claim a live site until the deployment succeeds.
