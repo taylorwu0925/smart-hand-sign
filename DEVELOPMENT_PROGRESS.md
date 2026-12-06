@@ -20,3 +20,10 @@
 ## Next: Day 4
 
 Review pending changes and test with authorized model; prepare GitHub Pages deployment without enabling or claiming production availability until verified. Do not merge unreviewed changes.
+
+## 2026-12-06 — Day 4
+
+- Prepared a Pages Actions workflow on a branch based on Day 3; deploy job restricted to main, least-privilege job permissions, staged static artifact.
+- Added administrator activation instructions and acceptance checklist. Pages settings endpoint is unavailable through the connector; actual site status and deployment are unverified.
+- No trained model shipped; CDN pinning and physical camera tests remain pending. Do not merge unreviewed changes.
+- Day 5: improve responsive layout, keyboard access, labels, focus visibility and live status announcements; preserve camera lifecycle.
