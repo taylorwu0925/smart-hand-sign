@@ -27,3 +27,12 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Added administrator activation instructions and acceptance checklist. Pages settings endpoint is unavailable through the connector; actual site status and deployment are unverified.
 - No trained model shipped; CDN pinning and physical camera tests remain pending. Do not merge unreviewed changes.
 - Day 5: improve responsive layout, keyboard access, labels, focus visibility and live status announcements; preserve camera lifecycle.
+
+## 2026-12-07 — Day 5
+
+- Responsive border-box layout, fluid preview, stacked mobile controls, 44px minimum control height, visible keyboard focus, explicit input label and help, main landmark, and named preview canvas.
+- Separate polite live region announces lifecycle messages and changed recognized labels rather than per-frame confidence. Existing camera lifecycle retained.
+- Verified 12/12 static source presence checks against committed HTML. No browser, screen-reader, physical device, or camera runtime tests performed; no WCAG conformance claim.
+- Acceptance checks pending: 320/375/768px widths and 200% zoom without horizontal overflow; keyboard Tab/Enter/Space; focus visibility and disabled controls; NVDA/VoiceOver label and status announcements; camera start/stop regression with authorized model. Check rapid alternating labels for announcement overload.
+- PRs #1 and #2 remain open; Pages activation, licensed weights, CDN pinning and runtime checks remain pending.
+- Day 6: externalize all UI/status strings and add Traditional Chinese/English switch, document language and accessible labels; preserve camera lifecycle and deployment artifact paths.
