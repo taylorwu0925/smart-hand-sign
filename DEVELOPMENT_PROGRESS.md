@@ -1,0 +1,46 @@
+# Development progress
+
+## 2026-12-05 — Day 3
+
+- Day 1: source inventory and local startup instructions committed on Day 2 branch; runtime startup still unverified; CDN versions remain unpinned.
+- Day 2: optional local model path and missing-model error handling committed; no licensed trained weights or dataset verified or shipped.
+- Day 3: camera start/stop, duplicate-start guard, generation-based stale-result rejection, explicit permission/device errors, track shutdown, pagehide cleanup, and inference error recovery. Native video capture renders mirrored, square-cropped frames into the existing prediction canvas.
+- Validation: 12 static source presence checks passed after fetching the committed HTML. These are not runtime tests. Browser, camera, model compatibility, memory disposal, and speech tests remain pending.
+
+## Manual acceptance tests (not yet run)
+
+1. Serve via localhost or HTTPS; with an authorized model, allow permission and confirm preview and prediction.
+2. Deny permission; verify readable error and retry availability.
+3. Test missing/busy camera and insecure origin.
+4. Click Start repeatedly; confirm only one stream and prediction loop.
+5. Stop during model loading, camera permission prompt, active inference, and after camera disconnect; verify no stale speech/results and all acquired tracks stop. A pending native permission dialog may need dismissal before restart becomes available.
+6. Restart after stop and navigate away; verify camera indicator turns off.
+7. Test missing default model, authorized local model, and custom URL separately.
+
+## Next: Day 4
+
+Review pending changes and test with authorized model; prepare GitHub Pages deployment without enabling or claiming production availability until verified. Do not merge unreviewed changes.
+
+## 2026-12-06 — Day 4
+
+- Prepared a Pages Actions workflow on a branch based on Day 3; deploy job restricted to main, least-privilege job permissions, staged static artifact.
+- Added administrator activation instructions and acceptance checklist. Pages settings endpoint is unavailable through the connector; actual site status and deployment are unverified.
+- No trained model shipped; CDN pinning and physical camera tests remain pending. Do not merge unreviewed changes.
+- Day 5: improve responsive layout, keyboard access, labels, focus visibility and live status announcements; preserve camera lifecycle.
+
+## 2026-12-07 — Day 5
+
+- Responsive border-box layout, fluid preview, stacked mobile controls, 44px minimum control height, visible keyboard focus, explicit input label and help, main landmark, and named preview canvas.
+- Separate polite live region announces lifecycle messages and changed recognized labels rather than per-frame confidence. Existing camera lifecycle retained.
+- Verified 12/12 static source presence checks against committed HTML. No browser, screen-reader, physical device, or camera runtime tests performed; no WCAG conformance claim.
+- Acceptance checks pending: 320/375/768px widths and 200% zoom without horizontal overflow; keyboard Tab/Enter/Space; focus visibility and disabled controls; NVDA/VoiceOver label and status announcements; camera start/stop regression with authorized model. Check rapid alternating labels for announcement overload.
+- PRs #1 and #2 remain open; Pages activation, licensed weights, CDN pinning and runtime checks remain pending.
+- Day 6: externalize all UI/status strings and add Traditional Chinese/English switch, document language and accessible labels; preserve camera lifecycle and deployment artifact paths.
+
+## 2026-12-08 — Day 6
+
+- Added English / Traditional Chinese UI selector, localized static text, lifecycle and error messages, prediction prefixes, page title, document language and camera accessible label. Model labels and spoken content remain unchanged because their meaning is model-specific.
+- Language switching preserves active camera session and current prediction; defaults to English on reload.
+- Eight static source checks passed before first commit; fetched HTML inspected afterward. Browser and real camera tests not run. Verify switching during idle, loading, errors and active inference, keyboard and screen reader behavior, and unchanged model labels.
+- Outstanding: authorized model weights, pinned dependencies, Pages activation, browser and physical device tests.
+- Day 7: extract testable pure logic and add repeatable unit tests, including localization and prediction threshold.
