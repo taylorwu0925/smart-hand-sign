@@ -36,3 +36,11 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Acceptance checks pending: 320/375/768px widths and 200% zoom without horizontal overflow; keyboard Tab/Enter/Space; focus visibility and disabled controls; NVDA/VoiceOver label and status announcements; camera start/stop regression with authorized model. Check rapid alternating labels for announcement overload.
 - PRs #1 and #2 remain open; Pages activation, licensed weights, CDN pinning and runtime checks remain pending.
 - Day 6: externalize all UI/status strings and add Traditional Chinese/English switch, document language and accessible labels; preserve camera lifecycle and deployment artifact paths.
+
+## 2026-12-08 — Day 6
+
+- Added English / Traditional Chinese UI selector, localized static text, lifecycle and error messages, prediction prefixes, page title, document language and camera accessible label. Model labels and spoken content remain unchanged because their meaning is model-specific.
+- Language switching preserves active camera session and current prediction; defaults to English on reload.
+- Eight static source checks passed before first commit; fetched HTML inspected afterward. Browser and real camera tests not run. Verify switching during idle, loading, errors and active inference, keyboard and screen reader behavior, and unchanged model labels.
+- Outstanding: authorized model weights, pinned dependencies, Pages activation, browser and physical device tests.
+- Day 7: extract testable pure logic and add repeatable unit tests, including localization and prediction threshold.
