@@ -74,7 +74,7 @@
     .model-field label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
     .model-field input { width: 100%; min-height: 44px; font-size: 1rem; }
     .model-field p { font-size: 0.9rem; margin: 0.4rem 0; }
-    button { min-height: 44px; font-size: 1rem; }
+    button, #language { min-height: 44px; font-size: 1rem; }
     button:disabled { background: #e5e7eb; color: #4b5563; cursor: not-allowed; }
     :focus-visible { outline: 3px solid #1d4ed8; outline-offset: 3px; }
     #webcam-container { display: block; width: 100%; max-width: 320px; }
@@ -145,11 +145,12 @@
     function renderPrediction() {
       if (!currentPrediction) return;
       const {label, confidence, detected} = currentPrediction;
-      statusEl.textContent = detected ? t("Detected: ") + label + " (" + confidence + "%)" : t("Scanning... (") + label + ": " + confidence + "%)";
+      statusEl.textContent = detected ? t("Detected: ") + label + " (" + confidence + "%)" : t("Scanning... (") + label + ": " + confidence + (language === "zh-Hant" ? "%）" : "%)");
     }
     function changeLanguage(value) {
       language = value === "zh-Hant" ? value : "en";
       document.documentElement.lang = language;
+      document.title = t("Smart Hand Sign - Real-time Sign Language Recognition");
       document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
       if (active?.canvas) active.canvas.setAttribute("aria-label", t("Live camera preview"));
       if (currentPrediction) { renderPrediction(); announce(currentPrediction.detected ? t("Detected: ") + currentPrediction.label : t(currentStatus)); }
