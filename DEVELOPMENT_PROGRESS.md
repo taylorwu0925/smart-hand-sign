@@ -44,3 +44,10 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Eight static source checks passed before first commit; fetched HTML inspected afterward. Browser and real camera tests not run. Verify switching during idle, loading, errors and active inference, keyboard and screen reader behavior, and unchanged model labels.
 - Outstanding: authorized model weights, pinned dependencies, Pages activation, browser and physical device tests.
 - Day 7: extract testable pure logic and add repeatable unit tests, including localization and prediction threshold.
+
+## 2026-12-09 — Day 7
+
+- Added eight Node built-in tests executing the actual inline script with browser stubs: controls, language switching/fallback, model paths, denied permission, duplicate start, track cleanup and prediction threshold.
+- Test source fetched back from GitHub; eight test declarations confirmed. Runtime execution blocked by local DNS failure fetching repository files; no pass count claimed. Run `node --test tests/app.test.cjs` before merging.
+- No application runtime or deployment changes. Outstanding licensed weights, pinned CDN dependencies, Pages activation and real browser/camera tests remain.
+- Day 8: validate prediction inputs, reject ambiguous/invalid results and document confidence limitations; run Day 7 tests first.
