@@ -51,3 +51,9 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Test source fetched back from GitHub; eight test declarations confirmed. Runtime execution blocked by local DNS failure fetching repository files; no pass count claimed. Run `node --test tests/app.test.cjs` before merging.
 - No application runtime or deployment changes. Outstanding licensed weights, pinned CDN dependencies, Pages activation and real browser/camera tests remain.
 - Day 8: validate prediction inputs, reject ambiguous/invalid results and document confidence limitations; run Day 7 tests first.
+
+## 2026-12-10 — Day 8
+
+- Reject empty/malformed predictions and nonfinite or out-of-range scores; require score >= 0.85 and a provisional 0.10 lead over the runner-up. Show localized ambiguous/invalid status and suppress new speech triggers for rejected frames. Clear stale detection on invalid frames.
+- Added four regression tests (12 total). Ten isolated assertions against the copied committed assessment helper passed under Node 22.16.0. Full repository suite remains unexecuted because git clone failed with DNS resolution error. No browser or real model accuracy test performed.
+- Thresholds are heuristics, not validated accuracy. Existing queued speech may continue; Day 9 should address speech queue, user controls and language selection. Licensed weights, CDN pinning and Pages activation remain pending.
