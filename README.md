@@ -31,3 +31,7 @@ The workflow stages only index.html, LICENSE and the models directory; it does n
 ## Automated unit tests
 
 With Node.js 20 or newer, run `node --test tests/app.test.cjs` from the repository root. No npm installation is required. Tests execute the actual inline application script in a mocked browser context. They do not verify physical cameras, model accuracy, browser rendering or real speech output.
+
+## Recognition confidence and limitations
+
+A prediction is eligible for speech only when its score is at least 0.85 and its lead over the second class is at least 0.10 (if present). Empty or malformed predictions are rejected. These are provisional heuristics, not calibrated accuracy or a guarantee of correct recognition. A model may confidently misclassify unfamiliar gestures, backgrounds or people; a single-class model has no competing class to compare. This application does not translate continuous sign language and must not be relied on for critical communication. Validate thresholds with consented, representative held-out data before deployment.
