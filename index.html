@@ -136,6 +136,8 @@
   "Model unavailable. Install an authorized local model or enter a valid custom model URL.": "模型無法使用。請安裝已授權的本機模型或輸入有效的自訂模型網址。",
   "Recognition stopped after an error. Restart to retry.": "辨識發生錯誤並停止。請重新啟動。",
   "Detected: ": "已辨識：",
+  "No valid prediction.": "沒有有效的辨識結果。",
+  "Ambiguous gesture: ": "手勢辨識不明確：",
   "Scanning... (": "掃描中…（"
 };
     let language = "en";
@@ -144,7 +146,8 @@
     let currentPrediction = null;
     function renderPrediction() {
       if (!currentPrediction) return;
-      const {label, confidence, detected} = currentPrediction;
+      const {label, confidence, detected, ambiguous} = currentPrediction;
+      if (ambiguous) { statusEl.textContent = t("Ambiguous gesture: ") + label + " (" + confidence + "%)"; return; }
       statusEl.textContent = detected ? t("Detected: ") + label + " (" + confidence + "%)" : t("Scanning... (") + label + ": " + confidence + (language === "zh-Hant" ? "%）" : "%)");
     }
     function changeLanguage(value) {
@@ -258,6 +261,16 @@
         pending = false; controls();
       }
     }
+    function assessPrediction(predictions) {
+      if (!Array.isArray(predictions) || !predictions.length ||
+          predictions.some(p => !p || typeof p.className !== "string" || !p.className.trim() ||
+            !Number.isFinite(p.probability) || p.probability < 0 || p.probability > 1)) return null;
+      const ranked = [...predictions].sort((a,b) => b.probability-a.probability);
+      const top = ranked[0];
+      const ambiguous = ranked.length > 1 && top.probability - ranked[1].probability < 0.10 - 1e-12;
+      return {label:top.className, confidence:(top.probability*100).toFixed(1),
+        detected:top.probability >= 0.85 && !ambiguous, ambiguous};
+    }
     async function loop(session, id) {
       if (active !== session || generation !== id) return;
       session.predicting = true;
@@ -271,17 +284,23 @@
           ctx.restore();
           const predictions = await session.model.predict(session.canvas);
           if (active !== session || generation !== id) return;
-          if (predictions.length) {
-            const top = predictions.reduce((a,b) => a.probability >= b.probability ? a : b);
-            const confidence = (top.probability * 100).toFixed(1);
-            currentPrediction = {label: top.className, confidence, detected: top.probability >= 0.85};
+          const result = assessPrediction(predictions);
+          if (!result) {
+            announcedLabel = "";
+            setStatus("No valid prediction.");
+          } else {
+            currentStatus = "Camera running.";
+            currentPrediction = result;
             renderPrediction();
-            if (top.probability >= 0.85) {
-              if (announcedLabel !== top.className) {
-                announcedLabel = top.className;
-                announce(t("Detected: ") + top.className);
+            if (result.detected) {
+              if (announcedLabel !== result.label) {
+                announcedLabel = result.label;
+                announce(t("Detected: ") + result.label);
               }
-              triggerSpeech(top.className);
+              triggerSpeech(result.label);
+            } else {
+              announcedLabel = "";
+              announce(t(result.ambiguous ? "Ambiguous gesture: " : "Camera running.") + (result.ambiguous ? result.label : ""));
             }
           }
         }
