@@ -35,3 +35,7 @@ With Node.js 20 or newer, run `node --test tests/app.test.cjs` from the reposito
 ## Recognition confidence and limitations
 
 A prediction is eligible for speech only when its score is at least 0.85 and its lead over the second class is at least 0.10 (if present). Empty or malformed predictions are rejected. These are provisional heuristics, not calibrated accuracy or a guarantee of correct recognition. A model may confidently misclassify unfamiliar gestures, backgrounds or people; a single-class model has no competing class to compare. This application does not translate continuous sign language and must not be relied on for critical communication. Validate thresholds with consented, representative held-out data before deployment.
+
+## Local recognition history and privacy
+
+History is off on each page load. Opt in to view previously saved entries and record accepted label changes (up to 100 entries, label limited to 200 characters). Only label, score and timestamp are written to browser localStorage; no camera images are stored by this feature. Clear history or turn the option off to remove saved entries; if storage is blocked, the UI reports failure and browser site-data controls may be needed. Data persists across reloads until cleared, and other scripts on the same origin may access it. Avoid sensitive labels on shared devices. Camera inference is intended to run in the browser; CDN and custom model requests contact external hosts, and browser speech services may use remote processing. This is not an offline or comprehensive privacy guarantee.
