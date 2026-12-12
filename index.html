@@ -112,11 +112,25 @@
     <p id="speech-status" role="status"></p>
     <div id="webcam-container"></div>
     <div id="prediction-box">Status: Waiting to start...</div>
+    <section aria-labelledby="history-title">
+      <h2 id="history-title" data-i18n="Recognition history">Recognition history</h2>
+      <p id="history-help" data-i18n="Off by default. Stores labels, scores and times only; no camera images. Turning off clears saved history.">Off by default. Stores labels, scores and times only; no camera images. Turning off clears saved history.</p>
+      <label><input id="history-enabled" type="checkbox" aria-describedby="history-help" /> <span data-i18n="Save recognition history on this device">Save recognition history on this device</span></label>
+      <button id="history-clear" type="button" data-i18n="Clear history">Clear history</button>
+      <p id="history-status" role="status"></p>
+      <ol id="history-list" style="text-align:left;max-height:16rem;overflow:auto"></ol>
+    </section>
     <div id="announcements" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Waiting to start.</div>
   </main>
 
   <script>
     const translations = {
+  "Save recognition history on this device": "在此裝置儲存辨識歷史",
+  "Clear history": "清除歷史",
+  "Recognition history": "辨識歷史",
+  "Off by default. Stores labels, scores and times only; no camera images. Turning off clears saved history.": "預設關閉。僅儲存文字、分數及時間，不儲存攝影機影像。關閉即清除紀錄。",
+  "History storage unavailable.": "無法使用歷史儲存空間。",
+  "History cleared.": "歷史已清除。",
   "Enable speech": "啟用語音",
   "Speech language": "語音語言",
   "Stop speech": "停止語音",
@@ -170,6 +184,7 @@
       document.title = t("Smart Hand Sign - Real-time Sign Language Recognition");
       document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
       renderSpeechStatus();
+      renderHistory();
       if (active?.canvas) active.canvas.setAttribute("aria-label", t("Live camera preview"));
       if (currentPrediction) { renderPrediction(); announce(currentPrediction.detected ? t("Detected: ") + currentPrediction.label : t(currentStatus)); }
       else setStatus(currentStatus);
@@ -216,6 +231,7 @@
       cancelSpeech();
       lastSpokenLabel = ""; lastSpeakTime = 0;
       announcedLabel = "";
+      historyLastLabel = "";
       setStatus(message);
       controls();
     }
@@ -301,6 +317,7 @@
           const predictions = await session.model.predict(session.canvas);
           if (active !== session || generation !== id) return;
           const result = assessPrediction(predictions);
+          recordHistory(result);
           if (!result) {
             announcedLabel = "";
             setStatus("No valid prediction.");
@@ -374,6 +391,51 @@
         renderSpeechStatus();
       }
     }
+
+    const historyKey = "smart-hand-sign:history:v1";
+    let historyEnabled = false, historyEntries = [], historyLastLabel = "", historyStatus = "";
+    function renderHistory() {
+      const list = document.getElementById("history-list");
+      list.replaceChildren();
+      for (const entry of historyEntries) {
+        const li = document.createElement("li");
+        li.textContent = new Date(entry.time).toLocaleString(language) + " — " + entry.label + " (" + entry.confidence + "%)";
+        list.appendChild(li);
+      }
+      document.getElementById("history-status").textContent = historyStatus ? t(historyStatus) : "";
+    }
+    function clearHistory() {
+      historyEntries = []; historyLastLabel = "";
+      try { window.localStorage.removeItem(historyKey); historyStatus = "History cleared."; }
+      catch { historyStatus = "History storage unavailable."; }
+      renderHistory();
+    }
+    function setHistoryEnabled(enabled) {
+      historyEnabled = !!enabled;
+      historyLastLabel = "";
+      if (!historyEnabled) { clearHistory(); return; }
+      historyStatus = "";
+      try {
+        const raw = window.localStorage.getItem(historyKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        historyEntries = Array.isArray(parsed) ? parsed.filter(e => e && typeof e.label === "string" && e.label.length <= 200 && Number.isFinite(e.time) && Math.abs(e.time) <= 8640000000000000 && Number.isFinite(e.confidence) && e.confidence >= 0 && e.confidence <= 100).slice(0,100) : [];
+      } catch { historyEntries = []; historyStatus = "History storage unavailable."; }
+      renderHistory();
+    }
+    function recordHistory(result) {
+      if (!historyEnabled) return;
+      if (!result?.detected) { historyLastLabel = ""; return; }
+      if (result.label === historyLastLabel) return;
+      historyLastLabel = result.label;
+      historyEntries.unshift({label:result.label.slice(0,200), confidence:Number(result.confidence), time:Date.now()});
+      historyEntries = historyEntries.slice(0,100);
+      try { window.localStorage.setItem(historyKey, JSON.stringify(historyEntries)); historyStatus = ""; }
+      catch { historyStatus = "History storage unavailable."; }
+      renderHistory();
+    }
+    document.getElementById("history-enabled").checked = false;
+    document.getElementById("history-enabled").addEventListener("change", e => setHistoryEnabled(e.target.checked));
+    document.getElementById("history-clear").addEventListener("click", clearHistory);
     document.getElementById("speech-enabled").addEventListener("change", event => setSpeechEnabled(event.target.checked));
     document.getElementById("speech-language").addEventListener("change", event => setSpeechLanguage(event.target.value));
     document.getElementById("speech-stop").addEventListener("click", () => {
