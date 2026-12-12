@@ -8,12 +8,12 @@ const script = html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 function setup() {
   const elements = new Map();
   const element = id => {
-    if (!elements.has(id)) elements.set(id,{textContent:'',value:'',disabled:false,addEventListener(){},replaceChildren(){},setAttribute(){}});
+    if (!elements.has(id)) elements.set(id,{textContent:'',value:'',disabled:false,addEventListener(){},replaceChildren(){},appendChild(){},setAttribute(){}});
     return elements.get(id);
   };
   const calls = {loads:[],stops:0,cancels:0};
   const ctx = vm.createContext({
-    document:{getElementById:element,documentElement:{},querySelectorAll:()=>[]},
+    document:{createElement:()=>({textContent:""}),getElementById:element,documentElement:{},querySelectorAll:()=>[]},
     window:{isSecureContext:true,addEventListener(){},speechSynthesis:{cancel(){calls.cancels++}}},
     navigator:{mediaDevices:{getUserMedia:async()=>{throw {name:'NotAllowedError'}}}},
     tmImage:{load:async(...args)=>{calls.loads.push(args);return {dispose(){}}}},
@@ -48,3 +48,14 @@ test('speech queue and global cooldown',()=>{const s=speechSetup();s.run('trigge
 test('disable cancels and suppresses speech',()=>{const s=speechSetup();s.run('triggerSpeech("a"); setSpeechEnabled(false); lastSpeakTime=0; triggerSpeech("b")');assert.equal(s.calls.spoken.length,1);assert.equal(s.calls.cancels,1)});
 test('stale speech callbacks do not clear current busy state',()=>{const s=speechSetup();s.run('triggerSpeech("a"); cancelSpeech(); lastSpeakTime=0; triggerSpeech("b")');s.calls.spoken[0].onend();assert.equal(s.run('speechBusy'),true)});
 test('unsupported speech and playback failure are safe',()=>{const s=setup();s.run('triggerSpeech("a")');assert.match(s.element('speech-status').textContent,/unavailable/);const p=speechSetup();p.ctx.window.speechSynthesis.speak=()=>{throw Error("failure")};p.run('triggerSpeech("a")');assert.equal(p.run('speechBusy'),false);assert.match(p.element('speech-status').textContent,/failed/)});
+
+function historySetup() {
+  const s=setup(), storage=new Map();
+  s.ctx.window.localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  return {...s,storage};
+}
+test('history is opt-in and ignores rejected results',()=>{const s=historySetup();s.run('recordHistory({detected:true,label:"a",confidence:"95.0"})');assert.equal(s.storage.size,0);s.run('setHistoryEnabled(true); recordHistory({detected:false,label:"a",confidence:"95.0"})');assert.equal(s.storage.size,0)});
+test('history deduplicates consecutive labels and stores only allowed fields',()=>{const s=historySetup();s.run('setHistoryEnabled(true); recordHistory({detected:true,label:"a",confidence:"95.0",image:"secret"}); recordHistory({detected:true,label:"a",confidence:"96.0"})');const rows=JSON.parse([...s.storage.values()][0]);assert.equal(rows.length,1);assert.deepEqual(Object.keys(rows[0]).sort(),['confidence','label','time']);s.run('recordHistory(null); recordHistory({detected:true,label:"a",confidence:"95.0"})');assert.equal(JSON.parse([...s.storage.values()][0]).length,2)});
+test('history is capped and disabling deletes persisted data',()=>{const s=historySetup();s.run('setHistoryEnabled(true); for(let i=0;i<105;i++) recordHistory({detected:true,label:String(i),confidence:"95.0"})');assert.equal(JSON.parse([...s.storage.values()][0]).length,100);s.run('setHistoryEnabled(false)');assert.equal(s.storage.size,0);assert.equal(s.run('historyEntries.length'),0)});
+test('storage errors do not interrupt recognition',()=>{const s=setup();s.run('setHistoryEnabled(true); recordHistory({detected:true,label:"a",confidence:"95.0"}); clearHistory()');assert.match(s.element('history-status').textContent,/unavailable/)});
+test('history loads valid saved entries and clear removes them',()=>{const s=historySetup();s.storage.set('smart-hand-sign:history:v1',JSON.stringify([{label:'a',confidence:95,time:1},{label:'bad',confidence:101,time:1}]));s.run('setHistoryEnabled(true)');assert.equal(s.run('historyEntries.length'),1);s.run('clearHistory()');assert.equal(s.storage.size,0)});

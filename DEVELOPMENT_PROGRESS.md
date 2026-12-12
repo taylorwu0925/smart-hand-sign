@@ -61,3 +61,9 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 ## 2026-12-11 — Day 9
 
 - Added speech enable/disable, language selection, cancellation, global three-second cooldown and queue guards; five mocked speech tests added (17 total). Runtime suite not verified on Day 9. Real speech and model tests pending.
+
+## 2026-12-12 — Day 10
+
+- Opt-in local history with bilingual controls, accepted-label deduplication, 100-entry cap, deletion and storage-error handling; no images stored by history. Opt-in resets on reload; saved entries remain until cleared or disabled.
+- Added five mocked history tests (22 total); runtime suite not yet verified. Browser storage and real camera tests pending. Day 9 progress and draft PR backfilled.
+- Day 11: add CI, run full tests, pin dependencies and review security/privacy boundaries. Licensed model and Pages activation remain pending.
