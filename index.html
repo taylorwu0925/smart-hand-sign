@@ -103,6 +103,13 @@
       <button id="stop-camera" type="button" disabled data-i18n="Stop Camera">Stop Camera</button>
     </div>
 
+    <div class="controls">
+      <label><input type="checkbox" id="speech-enabled" checked /> <span data-i18n="Enable speech">Enable speech</span></label>
+      <label for="speech-language" data-i18n="Speech language">Speech language</label>
+      <select id="speech-language"><option value="en-US">English</option><option value="zh-TW">繁體中文</option></select>
+      <button id="speech-stop" type="button" data-i18n="Stop speech">Stop speech</button>
+    </div>
+    <p id="speech-status" role="status"></p>
     <div id="webcam-container"></div>
     <div id="prediction-box">Status: Waiting to start...</div>
     <div id="announcements" class="sr-only" role="status" aria-live="polite" aria-atomic="true">Waiting to start.</div>
@@ -110,6 +117,13 @@
 
   <script>
     const translations = {
+  "Enable speech": "啟用語音",
+  "Speech language": "語音語言",
+  "Stop speech": "停止語音",
+  "Speech unavailable in this browser.": "此瀏覽器不支援語音。",
+  "Speech playback failed.": "語音播放失敗。",
+  "Speech ready.": "語音已就緒。",
+  "Speech disabled.": "語音已關閉。",
   "Smart Hand Sign - Real-time Sign Language Recognition": "智手通－即時手勢辨識",
   "Smart Hand Sign Recognition": "智手通手勢辨識",
   "Real-time gesture classification and Web Speech synthesis": "即時手勢分類與網頁語音合成",
@@ -155,12 +169,14 @@
       document.documentElement.lang = language;
       document.title = t("Smart Hand Sign - Real-time Sign Language Recognition");
       document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+      renderSpeechStatus();
       if (active?.canvas) active.canvas.setAttribute("aria-label", t("Live camera preview"));
       if (currentPrediction) { renderPrediction(); announce(currentPrediction.detected ? t("Detected: ") + currentPrediction.label : t(currentStatus)); }
       else setStatus(currentStatus);
     }
     let active = null, pending = false, generation = 0, frame = 0;
     let lastSpokenLabel = "", lastSpeakTime = 0;
+    let speechEnabled = true, speechLanguage = "en-US", speechStatus = "Speech ready.", speechGeneration = 0, speechBusy = false;
     const statusEl = document.getElementById("prediction-box");
     const startButton = document.getElementById("start-camera");
     const stopButton = document.getElementById("stop-camera");
@@ -197,7 +213,7 @@
         if (!session.predicting) release(session);
       }
       document.getElementById("webcam-container").replaceChildren();
-      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      cancelSpeech();
       lastSpokenLabel = ""; lastSpeakTime = 0;
       announcedLabel = "";
       setStatus(message);
@@ -312,14 +328,59 @@
         else if (generation === id) frame = requestAnimationFrame(() => loop(session, id));
       }
     }
+    function speechSupported() {
+      return !!window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined";
+    }
+    function renderSpeechStatus() {
+      document.getElementById("speech-status").textContent = t(speechSupported() ? speechStatus : "Speech unavailable in this browser.");
+    }
+    function cancelSpeech() {
+      speechGeneration++;
+      speechBusy = false;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+    }
+    function setSpeechEnabled(enabled) {
+      speechEnabled = !!enabled;
+      if (!speechEnabled) cancelSpeech();
+      speechStatus = speechEnabled ? "Speech ready." : "Speech disabled.";
+      renderSpeechStatus();
+    }
+    function setSpeechLanguage(value) {
+      speechLanguage = value === "zh-TW" ? value : "en-US";
+      cancelSpeech();
+    }
     function triggerSpeech(text) {
-      if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
+      if (!speechEnabled || !speechSupported() || typeof text !== "string" || !text.trim()) return;
+      const synth = window.speechSynthesis;
       const now = Date.now();
-      if (text !== lastSpokenLabel || now - lastSpeakTime > 3000) {
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      if (speechBusy || synth.speaking || synth.pending || now - lastSpeakTime < 3000) return;
+      const id = ++speechGeneration;
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = speechLanguage;
+        speechBusy = true;
+        utterance.onend = () => { if (id === speechGeneration) speechBusy = false; };
+        utterance.onerror = () => {
+          if (id !== speechGeneration) return;
+          speechBusy = false;
+          speechStatus = "Speech playback failed.";
+          renderSpeechStatus();
+        };
+        synth.speak(utterance);
         lastSpokenLabel = text; lastSpeakTime = now;
+      } catch (error) {
+        speechBusy = false;
+        speechStatus = "Speech playback failed.";
+        renderSpeechStatus();
       }
     }
+    document.getElementById("speech-enabled").addEventListener("change", event => setSpeechEnabled(event.target.checked));
+    document.getElementById("speech-language").addEventListener("change", event => setSpeechLanguage(event.target.value));
+    document.getElementById("speech-stop").addEventListener("click", () => {
+      document.getElementById("speech-enabled").checked = false;
+      setSpeechEnabled(false);
+    });
+    renderSpeechStatus();
     startButton.addEventListener("click", init);
     stopButton.addEventListener("click", () => stopCamera());
     window.addEventListener("pagehide", () => stopCamera());

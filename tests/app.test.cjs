@@ -35,3 +35,16 @@ test('invalid prediction values are rejected',()=>{const s=setup();for(const val
 test('ambiguous high scores do not qualify',()=>{const s=setup();const r=s.run('assessPrediction([{className:"a",probability:0.91},{className:"b",probability:0.86}])');assert.equal(r.detected,false);assert.equal(r.ambiguous,true)});
 test('margin boundary and threshold',()=>{const s=setup();assert.equal(s.run('assessPrediction([{className:"a",probability:0.85},{className:"b",probability:0.75}]).detected'),true);assert.equal(s.run('assessPrediction([{className:"a",probability:0.849}]).detected'),false)});
 test('invalid frame clears previous detection',async()=>{const s=setup();s.run('active={canvas:{getContext:()=>({save(){},translate(){},scale(){},drawImage(){},restore(){}})},video:{videoWidth:320,videoHeight:320},model:{predict:async()=>[{className:"high",probability:0.95}]}}');await s.run('loop(active,generation)');assert.match(s.element('prediction-box').textContent,/Detected/);s.run('active.model.predict=async()=>[]');await s.run('loop(active,generation)');assert.equal(s.element('prediction-box').textContent,'No valid prediction.');assert.equal(s.run('currentPrediction'),null)});
+
+function speechSetup() {
+  const s=setup();
+  s.calls.spoken=[];
+  s.ctx.SpeechSynthesisUtterance=function(text){this.text=text};
+  s.ctx.window.speechSynthesis.speak=u=>s.calls.spoken.push(u);
+  return s;
+}
+test('speech language and original label',()=>{const s=speechSetup();s.run('setSpeechLanguage("zh-TW"); triggerSpeech("hello")');assert.equal(s.calls.spoken[0].lang,'zh-TW');assert.equal(s.calls.spoken[0].text,'hello')});
+test('speech queue and global cooldown',()=>{const s=speechSetup();s.run('triggerSpeech("a"); triggerSpeech("b")');assert.equal(s.calls.spoken.length,1);s.calls.spoken[0].onend();s.run('triggerSpeech("b")');assert.equal(s.calls.spoken.length,1);s.run('lastSpeakTime=0; triggerSpeech("b")');assert.equal(s.calls.spoken.length,2)});
+test('disable cancels and suppresses speech',()=>{const s=speechSetup();s.run('triggerSpeech("a"); setSpeechEnabled(false); lastSpeakTime=0; triggerSpeech("b")');assert.equal(s.calls.spoken.length,1);assert.equal(s.calls.cancels,1)});
+test('stale speech callbacks do not clear current busy state',()=>{const s=speechSetup();s.run('triggerSpeech("a"); cancelSpeech(); lastSpeakTime=0; triggerSpeech("b")');s.calls.spoken[0].onend();assert.equal(s.run('speechBusy'),true)});
+test('unsupported speech and playback failure are safe',()=>{const s=setup();s.run('triggerSpeech("a")');assert.match(s.element('speech-status').textContent,/unavailable/);const p=speechSetup();p.ctx.window.speechSynthesis.speak=()=>{throw Error("failure")};p.run('triggerSpeech("a")');assert.equal(p.run('speechBusy'),false);assert.match(p.element('speech-status').textContent,/failed/)});

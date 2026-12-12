@@ -57,3 +57,7 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Reject empty/malformed predictions and nonfinite or out-of-range scores; require score >= 0.85 and a provisional 0.10 lead over the runner-up. Show localized ambiguous/invalid status and suppress new speech triggers for rejected frames. Clear stale detection on invalid frames.
 - Added four regression tests (12 total). Ten isolated assertions against the copied committed assessment helper passed under Node 22.16.0. Full repository suite remains unexecuted because git clone failed with DNS resolution error. No browser or real model accuracy test performed.
 - Thresholds are heuristics, not validated accuracy. Existing queued speech may continue; Day 9 should address speech queue, user controls and language selection. Licensed weights, CDN pinning and Pages activation remain pending.
+
+## 2026-12-11 — Day 9
+
+- Added speech enable/disable, language selection, cancellation, global three-second cooldown and queue guards; five mocked speech tests added (17 total). Runtime suite not verified on Day 9. Real speech and model tests pending.
