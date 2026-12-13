@@ -67,3 +67,10 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Opt-in local history with bilingual controls, accepted-label deduplication, 100-entry cap, deletion and storage-error handling; no images stored by history. Opt-in resets on reload; saved entries remain until cleared or disabled.
 - Added five mocked history tests (22 total); runtime suite not yet verified. Browser storage and real camera tests pending. Day 9 progress and draft PR backfilled.
 - Day 11: add CI, run full tests, pin dependencies and review security/privacy boundaries. Licensed model and Pages activation remain pending.
+
+## 2026-12-13 — Day 11
+
+- Added Node 22 CI on push and pull_request, read-only contents permission, no persisted checkout credentials and ten-minute timeout. Pinned CDN URLs to TensorFlow.js 4.22.0 and Teachable Machine Image 0.8.5; compatibility, availability and vulnerability status remain unverified. Version pinning is not integrity verification; action major tags are still mutable.
+- Reviewed source: model labels and history rendered via textContent; camera requests audio:false; history opt-in. Remote model URL is not restricted to HTTPS, third-party scripts can access same-origin storage, and speech may use remote services. No comprehensive security guarantee.
+- Node v22.16.0 available locally; git clone failed with DNS resolution error (exit 128), so the 22-test suite was not run locally. Draft PR #9 targets Day 10; no merge. Pages and licensed weights remain pending.
+- Day 12: document contribution workflow, security reporting and issue/PR templates; inspect CI results and fix verified failures before release.
