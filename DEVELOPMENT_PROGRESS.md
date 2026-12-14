@@ -74,3 +74,10 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Reviewed source: model labels and history rendered via textContent; camera requests audio:false; history opt-in. Remote model URL is not restricted to HTTPS, third-party scripts can access same-origin storage, and speech may use remote services. No comprehensive security guarantee.
 - Node v22.16.0 available locally; git clone failed with DNS resolution error (exit 128), so the 22-test suite was not run locally. Draft PR #9 targets Day 10; no merge. Pages and licensed weights remain pending.
 - Day 12: document contribution workflow, security reporting and issue/PR templates; inspect CI results and fix verified failures before release.
+
+## 2026-12-14 — Day 12
+
+- Verified Day 11 CI run 49053245255 job 150887012081 on commit 13edc2e: Node 22.23.5, 22 tests passed, 0 failed/skipped/cancelled. The runner warned about Node 20-based action versions and punycode deprecation; investigate action upgrades and SHA pinning before release.
+- Added contribution and security reporting guides, bilingual issue and PR templates, README status and Chinese quick start. No runtime changes. Private vulnerability reporting availability not verified; templates require default-branch merge to become active.
+- Licensed default model, real browser/device checks, Pages activation, dependency vulnerability and integrity review remain pending. No user feedback fabricated.
+- Day 13: rerun CI on exact candidate commit, reproduce startup and browser checks where possible, collect only genuine feedback, fix verified defects, and document blocked checks. Do not merge unreviewed PRs.
