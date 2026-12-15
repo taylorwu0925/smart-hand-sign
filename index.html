@@ -418,7 +418,7 @@
       try {
         const raw = window.localStorage.getItem(historyKey);
         const parsed = raw ? JSON.parse(raw) : [];
-        historyEntries = Array.isArray(parsed) ? parsed.filter(e => e && typeof e.label === "string" && e.label.length <= 200 && Number.isFinite(e.time) && Math.abs(e.time) <= 8640000000000000 && Number.isFinite(e.confidence) && e.confidence >= 0 && e.confidence <= 100).slice(0,100) : [];
+        historyEntries = Array.isArray(parsed) ? parsed.filter(e => e && typeof e.label === "string" && e.label.length <= 200 && Number.isFinite(e.time) && Math.abs(e.time) <= 8640000000000000 && Number.isFinite(e.confidence) && e.confidence >= 0 && e.confidence <= 100).slice(0,100).map(({label, time, confidence}) => ({label, time, confidence})) : [];
       } catch { historyEntries = []; historyStatus = "History storage unavailable."; }
       renderHistory();
     }

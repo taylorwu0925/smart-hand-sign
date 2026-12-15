@@ -81,3 +81,9 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Added contribution and security reporting guides, bilingual issue and PR templates, README status and Chinese quick start. No runtime changes. Private vulnerability reporting availability not verified; templates require default-branch merge to become active.
 - Licensed default model, real browser/device checks, Pages activation, dependency vulnerability and integrity review remain pending. No user feedback fabricated.
 - Day 13: rerun CI on exact candidate commit, reproduce startup and browser checks where possible, collect only genuine feedback, fix verified defects, and document blocked checks. Do not merge unreviewed PRs.
+
+## 2026-12-15 — Day 13
+
+- Rechecked Day 12 CI run 49194207056, job 151336226067: Node 22.23.5, 22 passed, 0 failed/skipped, 142.78 ms. Node 20 action deprecation warning persists.
+- Repository issue search returned no issues; no genuine user feedback obtained. Source review found restored history retained arbitrary extra properties and could persist them again. Normalize restored entries to label/time/confidence; add regression test (23 total, new test execution pending).
+- Release gate: exact candidate CI must pass; verify authorized model provenance, CDN compatibility/integrity, HTTPS Pages deployment, physical camera permission/start/stop, speech and mobile accessibility, history opt-in/deletion, and genuine feedback. Real-device checks and model accuracy remain unverified. Do not claim stable release if gates remain unmet; document a preview candidate instead. No unreviewed merge.
