@@ -87,3 +87,12 @@ Review pending changes and test with authorized model; prepare GitHub Pages depl
 - Rechecked Day 12 CI run 49194207056, job 151336226067: Node 22.23.5, 22 passed, 0 failed/skipped, 142.78 ms. Node 20 action deprecation warning persists.
 - Repository issue search returned no issues; no genuine user feedback obtained. Source review found restored history retained arbitrary extra properties and could persist them again. Normalize restored entries to label/time/confidence; add regression test (23 total, new test execution pending).
 - Release gate: exact candidate CI must pass; verify authorized model provenance, CDN compatibility/integrity, HTTPS Pages deployment, physical camera permission/start/stop, speech and mobile accessibility, history opt-in/deletion, and genuine feedback. Real-device checks and model accuracy remain unverified. Do not claim stable release if gates remain unmet; document a preview candidate instead. No unreviewed merge.
+
+
+## 2026-12-16 — Day 14
+
+- Reviewed repository state: default branch is `main`; PRs #1–#11 are open drafts and unmerged. Changes are stacked across branches; the default branch does not contain the complete 14-day work. No open issues were returned by repository issue search.
+- Verified the exact Day 13 candidate commit `716769e`: GitHub Actions run 49435511970 completed successfully; job 152171293906 ran `node --test tests/app.test.cjs` successfully. This candidate includes 23 tests, including the history-field normalization regression test.
+- Added `CHANGELOG.md` describing the 14-day work as a development preview, with explicit validation boundaries and no stable-release claim.
+- Added this Day 14 summary. No stable tag or production release created because no licensed default model is bundled, GitHub Pages deployment is unverified, and physical camera, mobile accessibility, real speech, model accuracy, CDN integrity/vulnerability and genuine user-feedback checks remain outstanding.
+- Merge recommendation: review the stacked PR dependency chain and consolidate/test it before merging; do not merge drafts blindly. Day 14 closes the scheduled improvement plan as a preview candidate, not a verified stable release.
